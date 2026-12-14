@@ -1,0 +1,29 @@
+name: Security Audit
+
+on:
+  schedule:
+    # 06:00 UTC, Monday to Friday
+    - cron: "0 6 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Fails on any critical vulnerability, GitHub then sends a failure email.
+      - name: Security audit
+        run: npm audit --audit-level=critical
