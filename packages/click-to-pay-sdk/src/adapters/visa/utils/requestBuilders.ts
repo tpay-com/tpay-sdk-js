@@ -1,6 +1,5 @@
 import merge from "lodash.merge";
 import { C2PContext, CheckoutInput } from "../../../types/internal";
-import { logger } from "../../../utils/logger";
 import { getVisaPrivacyPolicyLink, getVisaTermsLink } from "../config";
 import {
   ComplianceSettings,
@@ -8,14 +7,14 @@ import {
 } from "../types";
 
 export async function buildCheckoutRequest(
-  { saveDevice, windowRef, consumer, srcDigitalCardId }: CheckoutInput,
   {
-    onboardData,
-    config,
-    encryptCardFn,
-    sharedIdToken,
-    profilesByNetwork,
-  }: C2PContext
+    saveDevice,
+    windowRef,
+    consumer,
+    srcDigitalCardId,
+    encryptedCard,
+  }: CheckoutInput,
+  { onboardData, config, sharedIdToken, profilesByNetwork }: C2PContext
 ): Promise<VisaCheckoutInput> {
   if (!onboardData.visaInitObject) {
     throw new Error(
@@ -53,16 +52,7 @@ export async function buildCheckoutRequest(
     }
   );
 
-  if (encryptCardFn && !srcDigitalCardId) {
-    let encryptedCard: string;
-
-    try {
-      encryptedCard = await encryptCardFn();
-    } catch (error) {
-      logger.error("Error encrypting card:", error);
-      throw new Error("Failed to encrypt card", { cause: error });
-    }
-
+  if (encryptedCard && !srcDigitalCardId) {
     request.encryptedCard = encryptedCard;
     request.consumer = consumer;
   } else {

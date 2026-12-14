@@ -150,8 +150,9 @@ describe("MastercardAdapter", () => {
           network: "mastercard",
           consumer,
           windowRef: null,
+          encryptedCard: "encrypted-card-jwt",
         },
-        makeContext({ encryptCardFn: async () => "encrypted-card-jwt" })
+        makeContext()
       );
 
       expect(buildCheckoutRequest).toHaveBeenCalledWith(
@@ -161,8 +162,12 @@ describe("MastercardAdapter", () => {
 
     it("enrolls the card before checking out when a new card is being added", async () => {
       await adapter.checkout(
-        { network: "mastercard", windowRef: null },
-        makeContext({ encryptCardFn: async () => "encrypted-card-jwt" })
+        {
+          network: "mastercard",
+          windowRef: null,
+          encryptedCard: "encrypted-card-jwt",
+        },
+        makeContext()
       );
 
       expect(mastercardSdkMock.enrollCard).toHaveBeenCalledWith(

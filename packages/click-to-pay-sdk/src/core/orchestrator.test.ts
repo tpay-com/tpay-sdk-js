@@ -527,6 +527,102 @@ describe("Orchestrator", () => {
       );
     });
 
+    describe("new card encryption", () => {
+      it("passes encryptedCard from the checkout input to the adapter", async () => {
+        await orchestrator.checkout({
+          network: "mastercard",
+          encryptedCard: "encrypted-card-jwt",
+        });
+
+        expect(adapterMock.checkout).toHaveBeenCalledWith(
+          expect.objectContaining({ encryptedCard: "encrypted-card-jwt" }),
+          expect.anything()
+        );
+      });
+
+      it("prefers encryptedCard over the deprecated encryptCardFn", async () => {
+        const encryptCardFn = jest.fn().mockResolvedValue("from-fn");
+        orchestrator.encryptCardFn = encryptCardFn;
+
+        await orchestrator.checkout({
+          network: "mastercard",
+          encryptedCard: "from-input",
+        });
+
+        expect(encryptCardFn).not.toHaveBeenCalled();
+        expect(adapterMock.checkout).toHaveBeenCalledWith(
+          expect.objectContaining({ encryptedCard: "from-input" }),
+          expect.anything()
+        );
+      });
+
+      it("falls back to the deprecated encryptCardFn when encryptedCard is not provided", async () => {
+        const encryptCardFn = jest.fn().mockResolvedValue("from-fn");
+        orchestrator.encryptCardFn = encryptCardFn;
+
+        await orchestrator.checkout({ network: "mastercard" });
+
+        expect(encryptCardFn).toHaveBeenCalledTimes(1);
+        expect(adapterMock.checkout).toHaveBeenCalledWith(
+          expect.objectContaining({ encryptedCard: "from-fn" }),
+          expect.anything()
+        );
+      });
+
+      it("does not call encryptCardFn when paying with a saved card", async () => {
+        const encryptCardFn = jest.fn().mockResolvedValue("from-fn");
+        orchestrator.encryptCardFn = encryptCardFn;
+
+        await orchestrator.checkout({
+          network: "mastercard",
+          srcDigitalCardId: "card-123",
+        });
+
+        expect(encryptCardFn).not.toHaveBeenCalled();
+        expect(adapterMock.checkout).toHaveBeenCalledWith(
+          expect.not.objectContaining({ encryptedCard: expect.anything() }),
+          expect.anything()
+        );
+      });
+
+      it.each(["mastercard", "visa"] as const)(
+        "ignores encryptedCard when paying with a saved card (%s)",
+        async (network) => {
+          await orchestrator.checkout({
+            network,
+            srcDigitalCardId: "card-123",
+            encryptedCard: "encrypted-card-jwt",
+          });
+
+          expect(adapterMock.checkout).toHaveBeenCalledWith(
+            expect.objectContaining({
+              srcDigitalCardId: "card-123",
+              encryptedCard: undefined,
+            }),
+            expect.anything()
+          );
+        }
+      );
+
+      it("fails checkout without calling the adapter when encryptCardFn throws", async () => {
+        orchestrator.encryptCardFn = jest
+          .fn()
+          .mockRejectedValue(new Error("backend down"));
+
+        const err = await orchestrator
+          .checkout({ network: "mastercard" })
+          .catch((e) => e);
+
+        expect(err).toBeInstanceOf(ClickToPayError);
+        expect((err as ClickToPayError).cause).toEqual(
+          expect.objectContaining({
+            message: "Card encryption failed: backend down",
+          })
+        );
+        expect(adapterMock.checkout).not.toHaveBeenCalled();
+      });
+    });
+
     it("normalizes a CARD_INVALID SRC rejection", async () => {
       adapterMock.checkout.mockRejectedValue({ reason: "CARD_INVALID" });
 

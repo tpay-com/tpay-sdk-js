@@ -3,12 +3,11 @@ import { buildCheckoutRequest } from "./requestBuilders";
 
 describe("visa buildCheckoutRequest", () => {
   it("flags a guest (no sharedIdToken) enrolling their first card as merchant-orchestrated", async () => {
-    const context = makeContext({
-      encryptCardFn: async () => "encrypted-card-jwt",
-    });
+    const context = makeContext();
 
     const request = await buildCheckoutRequest(
       {
+        encryptedCard: "encrypted-card-jwt",
         network: "visa",
         consumer: { firstName: "John", lastName: "Doe" },
       },
@@ -27,12 +26,12 @@ describe("visa buildCheckoutRequest", () => {
 
   it("flags an already-identified payer enrolling an additional card the same way", async () => {
     const context = makeContext({
-      encryptCardFn: async () => "encrypted-card-jwt",
       sharedIdToken: "existing-id-token",
     });
 
     const request = await buildCheckoutRequest(
       {
+        encryptedCard: "encrypted-card-jwt",
         network: "visa",
         consumer: { firstName: "John", lastName: "Doe" },
       },
