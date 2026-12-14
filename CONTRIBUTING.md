@@ -9,6 +9,7 @@ We want this community to be friendly and respectful to each other. Please follo
 This project is an [Nx](https://nx.dev) monorepo managed using npm workspaces. It contains the following packages under `packages/`:
 
 - [`click-to-pay-sdk`](./packages/click-to-pay-sdk) — the Click to Pay SDK.
+- [`secure-fields-sdk`](./packages/secure-fields-sdk) — the Secure Fields SDK.
 
 To get started with the project, run the setup script in the root directory to install the required dependencies:
 
