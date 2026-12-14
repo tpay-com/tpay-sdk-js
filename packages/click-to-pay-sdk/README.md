@@ -36,7 +36,6 @@ The SDK requires two hooks for integration:
 
 - **`onboardFn`**: A function to fetch user onboard data (e.g., recognition tokens) based on email/phone. This is called during initialization.
 - **`saveRecognitionTokenFn`** (optional): A function to save recognition tokens after successful validation, allowing future recognitions without OTP.
-- **`encryptCardFn`** (optional): A function to encrypt card data before checkout, used when enrolling a new card. It is automatically skipped if `srcDigitalCardId` is provided in the checkout input (i.e. when paying with a saved card).
 
 ```typescript
 import { ClickToPay } from "@tpay-com/click-to-pay-sdk";
@@ -78,17 +77,6 @@ const hooks = {
 
 const c2p = new ClickToPay(config, hooks);
 
-// Optional: Set encryptCardFn if you plan to save a card during checkout
-c2p.encryptCardFn = async () => {
-  // Implement logic to encrypt card data
-  // Example: Call your backend to encrypt the card
-  const response = await fetch("/api/encrypt-card", {
-    method: "POST",
-    body: JSON.stringify({/* card data */}),
-  });
-  return await response.text(); // Should return encrypted card data as string
-};
-
 async function initialize() {
   try {
     const initializationResponse = await c2p.init();
@@ -104,6 +92,23 @@ async function initialize() {
 
 initialize();
 ```
+
+### Paying with a new card
+
+Pass the encrypted card (JWE) directly to `checkout()` in the `encryptedCard` field, together with `consumer`. Get it from [Secure Fields](https://docs-api.tpay.com/pl/payment-methods/cards/#secure-fields) (recommended, the `card` field returned by `tokenize()`) or from your backend via `POST /click-to-pay/encrypt`. When paying with a saved card (`srcDigitalCardId`), `encryptedCard` and `encryptCardFn` are ignored.
+
+```typescript
+const { card } = await secureFields.tokenize();
+
+const result = await c2p.checkout({
+  network,
+  encryptedCard: card,
+  consumer,
+  windowRef: iframe.contentWindow ?? null,
+});
+```
+
+> **Deprecated:** `c2p.encryptCardFn = async () => "<encrypted card>"` still works for backward compatibility. It is called only for a new card when `encryptedCard` is not passed to `checkout()`, and `encryptedCard` always takes precedence. Prefer `encryptedCard`.
 
 ### Initialization Flow
 

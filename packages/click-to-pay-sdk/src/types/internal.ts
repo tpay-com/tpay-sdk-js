@@ -82,7 +82,6 @@ export interface C2PContext {
   onboardData: OnboardData;
   sharedIdToken?: string;
   profilesByNetwork?: ProfilesByNetwork[];
-  encryptCardFn?: () => Promise<string>;
 }
 
 export interface RecognizeResult {
@@ -113,6 +112,7 @@ export interface CheckoutInput {
   saveDevice?: boolean;
   windowRef?: Window | null;
   consumer?: MastercardConsumer | VisaConsumer;
+  encryptedCard?: string;
 }
 
 export interface CheckoutOutput {

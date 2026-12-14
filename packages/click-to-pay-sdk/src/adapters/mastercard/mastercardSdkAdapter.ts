@@ -152,27 +152,21 @@ export class MastercardAdapter
   }
 
   async checkout(
-    { saveDevice, srcDigitalCardId, windowRef, consumer }: CheckoutInput,
-    { encryptCardFn, sharedIdToken, onboardData, config }: C2PContext
+    {
+      saveDevice,
+      srcDigitalCardId,
+      windowRef,
+      consumer,
+      encryptedCard,
+    }: CheckoutInput,
+    { sharedIdToken, onboardData, config }: C2PContext
   ) {
     const sdk = this.getSdkOrThrow();
 
-    let encryptedCardData: string | undefined;
-
-    if (encryptCardFn && !srcDigitalCardId) {
-      try {
-        encryptedCardData = await encryptCardFn();
-      } catch (err) {
-        throw new Error(
-          `Card encryption failed: ${err instanceof Error ? err.message : String(err)}`
-        );
-      }
-    }
-
-    if (encryptedCardData) {
+    if (encryptedCard && !srcDigitalCardId) {
       try {
         await sdk.enrollCard({
-          encryptedCard: encryptedCardData,
+          encryptedCard,
           idToken: sharedIdToken,
         });
       } catch (err) {
@@ -184,7 +178,7 @@ export class MastercardAdapter
 
     const checkoutRequest = buildCheckoutRequest({
       idToken: sharedIdToken,
-      encryptedCard: encryptedCardData,
+      encryptedCard,
       onboardData,
       config,
       srcDigitalCardId,

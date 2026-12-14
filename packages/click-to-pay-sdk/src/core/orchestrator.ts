@@ -28,6 +28,10 @@ const activeInstances = new Set<Orchestrator>();
 
 export interface OrchestratorProps {
   activeNetwork?: Network;
+  /**
+   * @deprecated Pass the encrypted card to `checkout({ encryptedCard })` instead.
+   * Used only for a new card when `encryptedCard` is not provided.
+   */
   encryptCardFn?: () => Promise<string>;
   init(): Promise<InitializationResult>;
   initiateValidation(channelId?: ValidationChannelId): Promise<void>;
@@ -46,6 +50,7 @@ export interface OrchestratorProps {
 
 export class Orchestrator implements OrchestratorProps {
   public activeNetwork?: Network;
+  /** @deprecated Pass the encrypted card to `checkout({ encryptedCard })` instead. */
   public encryptCardFn?: () => Promise<string>;
 
   private readonly config: C2PConfig;
@@ -258,8 +263,11 @@ export class Orchestrator implements OrchestratorProps {
 
     const adapterByNetwork = this.provider.get(input.network);
 
-    const res = await this.callAdapter(input.network, "checkout", () =>
-      adapterByNetwork.checkout(input, this.getContext())
+    const res = await this.callAdapter(input.network, "checkout", async () =>
+      adapterByNetwork.checkout(
+        await this.withEncryptedCard(input),
+        this.getContext()
+      )
     );
 
     if (
@@ -462,6 +470,34 @@ export class Orchestrator implements OrchestratorProps {
     }
   }
 
+  /**
+   * Resolves which card the checkout uses:
+   * - saved card (`srcDigitalCardId`): `encryptedCard` and `encryptCardFn`
+   *   are ignored,
+   * - new card: `encryptedCard` from the input, or the deprecated
+   *   `encryptCardFn` as a fallback when it is not provided.
+   */
+  private async withEncryptedCard(
+    input: CheckoutInput
+  ): Promise<CheckoutInput> {
+    if (input.srcDigitalCardId) {
+      return { ...input, encryptedCard: undefined };
+    }
+
+    if (input.encryptedCard || !this.encryptCardFn) {
+      return input;
+    }
+
+    try {
+      return { ...input, encryptedCard: await this.encryptCardFn() };
+    } catch (err) {
+      throw new Error(
+        `Card encryption failed: ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err }
+      );
+    }
+  }
+
   private getContext(): C2PContext {
     if (!this.onboardData) {
       throw new ClickToPayError(
@@ -475,7 +511,6 @@ export class Orchestrator implements OrchestratorProps {
       onboardData: this.onboardData,
       sharedIdToken: this.sharedIdToken,
       profilesByNetwork: this.profilesByNetwork,
-      encryptCardFn: this.encryptCardFn,
     };
   }
 
