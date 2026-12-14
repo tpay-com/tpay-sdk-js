@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - click-to-pay-sdk
+          - secure-fields-sdk
       version:
         description: "Version to release (e.g. 1.2.3)"
         required: true
